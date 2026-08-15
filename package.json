@@ -32,6 +32,7 @@
   "bin": {
     "firetool": "./dist/cli/index.js"
   },
+  "mcpName": "io.github.AJCastello/firetool-cli",
   "files": [
     "dist",
     "README.md",
