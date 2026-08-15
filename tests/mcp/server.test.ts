@@ -6,6 +6,7 @@ import { buildToolCatalog, buildToolsListPayload } from '../../src/mcp/catalog.t
 import { createDoctorHandler } from '../../src/mcp/handlers/doctor.ts'
 import { createCallToolHandler } from '../../src/mcp/handlers/call.ts'
 import { renderJson } from '../../src/render/index.ts'
+import { SERVICE_ACTIONS } from '../../src/shared/actions.ts'
 import type { TFiretoolResult } from '../../src/shared/types.ts'
 
 const ROOT = resolve(import.meta.dir, '../..')
@@ -422,6 +423,87 @@ describe('MCP stdio server (child process, real JSON-RPC frames)', () => {
       await handshake(child, MCP_DOWN_PROJECT)
       // Exit code 0 with no timeout kill is the clean-exit contract; a leftover
       // process would hang the close() race instead and fail the test.
+      expect(await child.close()).toBe(0)
+    },
+    TEST_TIMEOUT_MS,
+  )
+})
+
+describe('service tools over the real transport (dispatcher wired)', () => {
+  it(
+    'an action outside the service enum returns INVALID_INPUT with the valid actions in the hint, end to end',
+    async () => {
+      // Proves the SDK does not intercept the argument before the handler:
+      // the response body is a classified TFiretoolResult, not a schema rejection.
+      const child = new McpChild(MCP_DOWN_PROJECT)
+      await handshake(child, MCP_DOWN_PROJECT)
+      const call = await child.request('tools/call', {
+        name: 'firetool_firestore',
+        arguments: { action: 'push', path: 'products' },
+      })
+      expect(call.error).toBeUndefined()
+      const toolResult = asObject(call.result)
+      expect(toolResult.isError).toBe(true)
+
+      const body = JSON.parse((toolResult.content as { text: string }[])[0]!.text) as TFiretoolResult
+      expect(body.ok).toBe(false)
+      expect(body.operation).toBe('firestore.push')
+      expect(body.error?.code).toBe('INVALID_INPUT')
+      expect(body.error?.hint).toBe(
+        `Valid actions: ${SERVICE_ACTIONS.firestore.join(', ')}.`,
+      )
+      expect(body.error?.message).toContain('push')
+
+      // The session survives and the next call is served normally.
+      const next = await child.request('tools/list', {})
+      expect(asObject(next.result).tools).toHaveLength(8)
+      expect(await child.close()).toBe(0)
+    },
+    TEST_TIMEOUT_MS,
+  )
+
+  it(
+    'a service call against a down emulator returns EMULATOR_NOT_RUNNING machine-readably over the transport',
+    async () => {
+      const child = new McpChild(MCP_DOWN_PROJECT)
+      await handshake(child, MCP_DOWN_PROJECT)
+      const call = await child.request('tools/call', {
+        name: 'firetool_auth',
+        arguments: { action: 'list-users' },
+      })
+      expect(call.error).toBeUndefined()
+      const toolResult = asObject(call.result)
+      expect(toolResult.isError).toBe(true)
+
+      const body = JSON.parse((toolResult.content as { text: string }[])[0]!.text) as TFiretoolResult
+      expect(body.ok).toBe(false)
+      expect(body.operation).toBe('auth.list-users')
+      expect(body.error?.code).toBe('EMULATOR_NOT_RUNNING')
+      expect(body.error?.hint).toContain('firebase emulators:start')
+
+      expect(await child.close()).toBe(0)
+    },
+    TEST_TIMEOUT_MS,
+  )
+
+  it(
+    'every service tool is wired to the dispatcher (announced implies callable)',
+    async () => {
+      const child = new McpChild(MCP_DOWN_PROJECT)
+      await handshake(child, MCP_DOWN_PROJECT)
+      const bogus = await child.request('tools/call', {
+        name: 'firetool_pubsub',
+        arguments: { action: 'nope', topic: 't', data: {} },
+      })
+      expect(bogus.error).toBeUndefined()
+      const toolResult = asObject(bogus.result)
+      expect(toolResult.isError).toBe(true)
+      const body = JSON.parse((toolResult.content as { text: string }[])[0]!.text) as TFiretoolResult
+      // INVALID_INPUT from the MCP layer — not the "announced but not
+      // available in this build" placeholder the unwired tools used to give.
+      expect(body.error?.code).toBe('INVALID_INPUT')
+      expect(body.error?.hint).toBe(`Valid actions: ${SERVICE_ACTIONS.pubsub.join(', ')}.`)
+
       expect(await child.close()).toBe(0)
     },
     TEST_TIMEOUT_MS,

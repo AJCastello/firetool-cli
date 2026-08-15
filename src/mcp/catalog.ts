@@ -22,7 +22,7 @@ import type {
  * this module: tests assert parity against the sources and fail on drift.
  */
 
-const SERVICE_ORDER: readonly TServiceName[] = [
+export const SERVICE_ORDER: readonly TServiceName[] = [
   'auth',
   'firestore',
   'rtdb',

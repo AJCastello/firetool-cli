@@ -1,0 +1,5 @@
+{
+  "emulators": {
+    "firestore": { "host": "example.com", "port": 45922 }
+  }
+}

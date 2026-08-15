@@ -5,6 +5,7 @@ import { buildToolsListPayload } from './catalog.ts'
 import { readPackageVersion } from './version.ts'
 import { createDoctorHandler } from './handlers/doctor.ts'
 import { createCallToolHandler } from './handlers/call.ts'
+import { createServiceHandlers } from './dispatch.ts'
 
 /**
  * MCP server entrypoint over stdio.
@@ -36,6 +37,7 @@ process.on('unhandledRejection', (reason) => {
 
 const callTool = createCallToolHandler({
   firetool_doctor: createDoctorHandler(),
+  ...createServiceHandlers(),
 })
 
 const server = new Server(
