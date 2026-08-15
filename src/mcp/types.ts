@@ -46,3 +46,19 @@ export type TMcpCatalogSources = {
 export type TMcpToolsListPayload = {
   tools: TMcpToolDefinition[]
 }
+
+/** Single text content block of a `tools/call` result. */
+export type TMcpTextContent = {
+  type: 'text'
+  text: string
+}
+
+/**
+ * Result of a `tools/call`, exactly as serialized for the wire: the
+ * `TFiretoolResult` rendered by `renderJson` as text content, with `isError`
+ * being the negation of `ok`.
+ */
+export type TMcpToolResult = {
+  content: TMcpTextContent[]
+  isError?: boolean
+}
