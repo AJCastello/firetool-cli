@@ -78,6 +78,10 @@ The GitHub release is created only after npm publishing succeeds, so a failed pu
 
 `main` requires a passing `validate` check and one approving review. GitHub does not allow approving your own pull request, so a solo maintainer cannot satisfy the review requirement on their own work and merges through the administrator bypass. Contributor pull requests go through normal review and must not be merged this way.
 
+## Code of conduct
+
+By participating in this project, you agree to uphold the [Code of Conduct](CODE_OF_CONDUCT.md), based on Contributor Covenant 2.1. Conduct reports go through the private channel described there, not public issues.
+
 ## Reporting problems
 
 - Use GitHub Issues for bugs, regressions, and feature requests.

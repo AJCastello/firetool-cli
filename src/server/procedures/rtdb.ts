@@ -1,7 +1,7 @@
 import { router, publicProcedure } from '../trpc.ts'
 import { z } from 'zod'
 import { ServiceExecuteInputSchema } from '../../shared/schemas.ts'
-import { RTDB_ACTIONS } from '../../shared/actions.ts'
+import { RTDB_ACTIONS, isDestructiveAction } from '../../shared/actions.ts'
 import type { TFiretoolResult, TCommandTarget } from '../../shared/types.ts'
 import { discoverContext } from '../../discovery/index.ts'
 import { guardSensitiveOperation, assertConfirmed } from '../../policy/index.ts'
@@ -20,8 +20,6 @@ import type { RtdbQueryFilter } from '../../adapters/rtdb/index.ts'
 const KNOWN_ACTIONS = RTDB_ACTIONS
 
 type RtdbAction = (typeof KNOWN_ACTIONS)[number]
-
-const DESTRUCTIVE_ACTIONS = new Set<RtdbAction>(['delete', 'clear', 'seed', 'import'])
 
 const RtdbQueryFilterSchema = z.object({
   orderBy: z.string().optional(),
@@ -88,7 +86,7 @@ export const rtdbRouter = router({
 
       const resourcePath = input.target.resourcePath ?? '/'
 
-      if (DESTRUCTIVE_ACTIONS.has(action)) {
+      if (isDestructiveAction('rtdb', action)) {
         if (input.dryRun) {
           return buildDryRunResult(operation, input.target, action, resourcePath, input.data)
         }

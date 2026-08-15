@@ -1,4 +1,5 @@
 import { router, publicProcedure } from '../trpc.ts'
+import { resolve } from 'node:path'
 import { GetContextInputSchema } from '../../shared/schemas.ts'
 import type { TFiretoolResult, TEmulatorStatus } from '../../shared/types.ts'
 import { discoverContext } from '../../discovery/index.ts'
@@ -44,7 +45,9 @@ export const diagnosticsRouter = router({
         return {
           ok: false,
           operation: 'diagnostics.getContext',
-          warnings: [],
+          warnings: [
+            `Searched for firebase.json upward from "${resolve(context.cwd)}" and found none in the directory tree.`,
+          ],
           error: contextErr,
         }
       }

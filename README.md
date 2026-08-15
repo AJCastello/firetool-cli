@@ -1,5 +1,8 @@
 # Firetool CLI
 
+[![npm](https://img.shields.io/npm/v/firetool-cli.svg)](https://www.npmjs.com/package/firetool-cli)
+[![Downloads](https://img.shields.io/npm/dm/firetool-cli.svg)](https://www.npmjs.com/package/firetool-cli)
+[![CI](https://img.shields.io/github/actions/workflow/status/AJCastello/firetool-cli/ci.yml?branch=main)](https://github.com/AJCastello/firetool-cli/actions/workflows/ci.yml)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Bun](https://img.shields.io/badge/Bun-ready-000000?logo=bun&logoColor=white)](https://bun.sh/)
 [![Firebase Emulators](https://img.shields.io/badge/Firebase-Emulators-FFCA28?logo=firebase&logoColor=black)](https://firebase.google.com/docs/emulator-suite)

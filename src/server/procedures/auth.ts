@@ -1,7 +1,7 @@
 import { router, publicProcedure } from '../trpc.ts'
 import { z } from 'zod'
 import { AuthExecuteInputSchema } from '../../shared/schemas.ts'
-import { AUTH_ACTIONS } from '../../shared/actions.ts'
+import { AUTH_ACTIONS, isDestructiveAction } from '../../shared/actions.ts'
 import type { TFiretoolResult, TCommandTarget } from '../../shared/types.ts'
 import { discoverContext } from '../../discovery/index.ts'
 import { guardSensitiveOperation, assertConfirmed } from '../../policy/index.ts'
@@ -18,8 +18,6 @@ import type { CreateUserData, UpdateUserData } from '../../adapters/auth/index.t
 const KNOWN_ACTIONS = AUTH_ACTIONS
 
 type AuthAction = (typeof KNOWN_ACTIONS)[number]
-
-const DESTRUCTIVE_ACTIONS = new Set<AuthAction>(['delete-user', 'clear-users'])
 
 const CreateUserDataSchema = z.object({
   email: z.string().optional(),
@@ -89,7 +87,7 @@ export const authRouter = router({
       const port = authStatus.port ?? 9099
 
       // Destructive actions require force
-      if (DESTRUCTIVE_ACTIONS.has(action)) {
+      if (isDestructiveAction('auth', action)) {
         const confirmErr = assertConfirmed(action, input.target, input.force ?? false, false)
         if (confirmErr) {
           return { ok: false, operation, target: input.target, warnings: [], error: confirmErr }

@@ -1,4 +1,7 @@
 import { describe, it, expect } from 'bun:test'
+import { mkdtempSync } from 'node:fs'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
 import { createCaller } from '../../src/server/caller.ts'
 import type { TFiretoolResult } from '../../src/shared/types.ts'
 
@@ -20,6 +23,16 @@ describe('appRouter — shape contract', () => {
       expect(result.error).toBeDefined()
       expect(result.error?.code).toBeDefined()
       expect(result.error?.message).toBeDefined()
+    })
+
+    it('CONTEXT_NOT_FOUND keeps the hint and warns with the directory the search started from', async () => {
+      const outsideCwd = mkdtempSync(join(tmpdir(), 'firetool-no-context-'))
+      const result = await caller.diagnostics.getContext({ cwd: outsideCwd })
+      expect(result.ok).toBe(false)
+      expect(result.error?.code).toBe('CONTEXT_NOT_FOUND')
+      expect(result.error?.hint).toBeDefined()
+      expect(typeof result.error?.hint).toBe('string')
+      expect(result.warnings.some((w) => w.includes(outsideCwd))).toBe(true)
     })
   })
 

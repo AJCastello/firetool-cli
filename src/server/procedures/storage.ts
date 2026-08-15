@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { router, publicProcedure } from '../trpc.ts'
 import { ServiceExecuteInputSchema } from '../../shared/schemas.ts'
-import { STORAGE_ACTIONS } from '../../shared/actions.ts'
+import { STORAGE_ACTIONS, isDestructiveAction } from '../../shared/actions.ts'
 import type { TFiretoolResult, TCommandTarget } from '../../shared/types.ts'
 import { discoverContext } from '../../discovery/index.ts'
 import { guardSensitiveOperation, assertConfirmed } from '../../policy/index.ts'
@@ -16,8 +16,6 @@ import {
 const KNOWN_ACTIONS = STORAGE_ACTIONS
 
 type StorageAction = (typeof KNOWN_ACTIONS)[number]
-
-const DESTRUCTIVE_ACTIONS = new Set<StorageAction>(['remove', 'clear'])
 
 /** Resolve the default bucket name from the project ID (Firebase convention). */
 function resolveDefaultBucket(projectId: string): string {
@@ -77,7 +75,7 @@ export const storageRouter = router({
         }
       }
 
-      if (DESTRUCTIVE_ACTIONS.has(action)) {
+      if (isDestructiveAction('storage', action)) {
         if (input.dryRun) {
           return buildDryRunResult(operation, input.target, action, bucket, input.target.resourcePath)
         }
