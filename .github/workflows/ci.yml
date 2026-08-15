@@ -41,7 +41,22 @@ jobs:
         run: bun run check
 
       - name: Inspect published package
-        run: npm pack --dry-run
+        run: |
+          set -euo pipefail
+          # npm prints the tarball report on stderr, so it must be captured too.
+          listing="$(npm pack --dry-run 2>&1)"
+          echo "$listing"
+          contents="$(sed -n '/^npm notice Tarball Contents/,/^npm notice Tarball Details/p' <<<"$listing")"
+          # `files` publishes the whole dist/ directory; these assertions keep
+          # each distributable entrypoint individually verifiable, so a build
+          # config change that silently drops one fails here instead of at the
+          # user's MCP client.
+          for artifact in dist/cli/index.js dist/mcp/index.js; do
+            if ! awk -v a="$artifact" '{ if ($NF == a) found = 1 } END { exit found ? 0 : 1 }' <<<"$contents"; then
+              echo "Packaged tarball does not contain ${artifact}." >&2
+              exit 1
+            fi
+          done
 
   # The test suite runs under Bun, so it proves nothing about the Node floor this
   # package advertises in "engines". This job exercises the built CLI under exactly
@@ -105,3 +120,10 @@ jobs:
           node dist/cli/index.js --help > /dev/null
           node dist/cli/index.js help-info --json > /dev/null
           echo "The CLI runs under the declared minimum Node version."
+
+          # The MCP entrypoint gets the same treatment, not a parallel job:
+          # spawning dist/mcp/index.js under this runtime proves the SDK and
+          # its whole dependency tree resolve on the floor, and the handshake
+          # proves the server actually serves. The script is plain Node with
+          # no dependencies, because it runs under the minimum version too.
+          node scripts/mcp-handshake.mjs
