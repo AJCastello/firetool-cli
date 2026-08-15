@@ -61,6 +61,20 @@ program
     process.exit(exitCode)
   })
 
+program
+  .command('mcp')
+  .description('Start the Firetool MCP server over stdio (for AI agent clients)')
+  .action(async () => {
+    /**
+     * Dynamic import on purpose: a static one would pull the MCP server SDK
+     * dependency tree into the module graph of every CLI invocation. The
+     * server entrypoint takes over stdio itself; this action must not print
+     * to stdout nor call process.exit — the parent owns the session lifetime
+     * through stdin.
+     */
+    await import('../mcp/index.ts')
+  })
+
 registerAuthCommands(program)
 registerFirestoreCommands(program)
 registerRtdbCommands(program)
