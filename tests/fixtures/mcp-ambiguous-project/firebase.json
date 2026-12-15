@@ -1,0 +1,6 @@
+{
+  "emulators": {
+    "firestore": { "port": 45912 },
+    "storage": { "port": 45919 }
+  }
+}

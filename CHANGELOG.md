@@ -6,6 +6,15 @@ The format is based on Keep a Changelog, and version numbers follow Semantic Ver
 
 ## [Unreleased]
 
+### Added
+
+- `CODE_OF_CONDUCT.md`, based on Contributor Covenant 2.1. Enforcement reports go through GitHub Security Advisories — the same private channel `SECURITY.md` already documents — because it is the only reporting address this repository actually operates; no conduct report channel was invented that no one can reach. `CONTRIBUTING.md` links to it. The README now also shows npm version, monthly downloads, and CI badges, so the published and green state is visible at the top of the page instead of asserted in prose.
+
+### Changed
+
+- Removed the `publish:npm` script from `package.json`. It ran `npm publish --access public` directly, which is exactly the manual publish the release discipline forbids: one `bun run publish:npm` produced a package on the registry with no build provenance and no link to a tag, bypassing the trusted-publishing pipeline. Publishing now has no shortcut left in the repo; the only path is pushing a `v<version>` tag, which the release workflow guards against `package.json`. `release:check` still runs both dry-runs (`npm pack --dry-run`, `npm publish --dry-run`), so a maintainer can verify a release locally before tagging.
+- Hardened the action supply chain in the release and CI workflows. Third-party actions (`oven-sh/setup-bun`, `softprops/action-gh-release`) are now pinned to an immutable commit SHA with the moving tag preserved in a trailing comment so Dependabot can still propose updates; first-party GitHub actions (`actions/checkout`, `actions/setup-node`) stay on their major tag as a deliberate, now-documented choice rather than an implicit one. All checkouts set `persist-credentials: false`. The release job graph (`validate → publish-npm → github-release`), `--provenance` publishing, and the tag-versus-version guard are unchanged.
+
 ## [0.2.1] - 2026-07-31
 
 ### Fixed

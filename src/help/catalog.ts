@@ -177,6 +177,7 @@ export function buildGeneralHelp(): GeneralHelpData {
     agentFlow: AGENT_FLOW,
     commands: [
       { name: 'doctor', description: 'Diagnose local Firebase emulator context and status', destructive: false },
+      { name: 'mcp', description: 'Start the Firetool MCP server over stdio (for AI agent clients)', destructive: false },
       ...Object.values(SERVICE_CATALOG).map((s) => ({
         name: s.name,
         description: s.description,

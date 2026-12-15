@@ -1,7 +1,7 @@
 import { router, publicProcedure } from '../trpc.ts'
 import { z } from 'zod'
 import { ServiceExecuteInputSchema } from '../../shared/schemas.ts'
-import { FIRESTORE_ACTIONS } from '../../shared/actions.ts'
+import { FIRESTORE_ACTIONS, isDestructiveAction } from '../../shared/actions.ts'
 import type { TFiretoolResult, TCommandTarget } from '../../shared/types.ts'
 import { discoverContext } from '../../discovery/index.ts'
 import { guardSensitiveOperation, assertConfirmed } from '../../policy/index.ts'
@@ -22,14 +22,6 @@ import type { QueryFilter, SeedDoc } from '../../adapters/firestore/index.ts'
 const KNOWN_ACTIONS = FIRESTORE_ACTIONS
 
 type FirestoreAction = (typeof KNOWN_ACTIONS)[number]
-
-const DESTRUCTIVE_ACTIONS = new Set<FirestoreAction>([
-  'delete',
-  'delete-collection',
-  'clear',
-  'seed',
-  'import',
-])
 
 const QueryFilterSchema = z.object({
   field: z.string(),
@@ -123,7 +115,7 @@ export const firestoreRouter = router({
       const resourcePath = input.target.resourcePath ?? ''
 
       // Destructive actions: dry-run describes intent without mutating; without dry-run, require force
-      if (DESTRUCTIVE_ACTIONS.has(action)) {
+      if (isDestructiveAction('firestore', action)) {
         if (input.dryRun) {
           return buildDryRunResult(operation, input.target, action, resourcePath, input.data)
         }

@@ -120,6 +120,17 @@ describe('buildGeneralHelp', () => {
     expect(names).toContain('doctor')
   })
 
+  it('includes the mcp command so help-info stays coherent with the real command set', () => {
+    const names = (data.commands as Array<{ name: string }>).map((c) => c.name)
+    expect(names).toContain('mcp')
+    const mcp = (data.commands as Array<{ name: string; description: string; destructive: boolean }>).find(
+      (c) => c.name === 'mcp',
+    )
+    expect(mcp!.description.length).toBeGreaterThan(0)
+    expect(mcp!.description.toLowerCase()).toContain('mcp')
+    expect(mcp!.destructive).toBe(false)
+  })
+
   it('includes the --json, --dry-run, and --force flags', () => {
     const flags = data.flags as Record<string, string>
     expect(flags['--json']).toBeDefined()
